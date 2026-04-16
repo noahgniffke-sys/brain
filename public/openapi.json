@@ -1,0 +1,191 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Brain - Universal AI Knowledge Base",
+    "description": "Store and retrieve knowledge across all AI assistants and devices. Search semantically or by keyword.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://brain-amber-tau.vercel.app",
+      "description": "Production"
+    }
+  ],
+  "paths": {
+    "/api/brain": {
+      "get": {
+        "operationId": "listEntries",
+        "summary": "List brain entries with optional filters",
+        "parameters": [
+          { "name": "project", "in": "query", "schema": { "type": "string" }, "description": "Filter by project name" },
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["note", "decision", "snippet", "context", "preference", "reference"] }, "description": "Filter by entry type" },
+          { "name": "tag", "in": "query", "schema": { "type": "string" }, "description": "Filter by tag" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 }, "description": "Max entries to return" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": { "type": "array", "items": { "$ref": "#/components/schemas/Entry" } },
+                    "count": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createEntry",
+        "summary": "Save new knowledge to the brain",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "content"],
+                "properties": {
+                  "title": { "type": "string", "description": "Short descriptive title" },
+                  "content": { "type": "string", "description": "Full content to store" },
+                  "type": { "type": "string", "enum": ["note", "decision", "snippet", "context", "preference", "reference"], "default": "note" },
+                  "tags": { "type": "array", "items": { "type": "string" } },
+                  "project": { "type": "string" },
+                  "source": { "type": "string", "description": "Which AI/device created this" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "entry": { "$ref": "#/components/schemas/Entry" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateEntry",
+        "summary": "Update an existing brain entry",
+        "parameters": [
+          { "name": "id", "in": "query", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "content": { "type": "string" },
+                  "type": { "type": "string" },
+                  "tags": { "type": "array", "items": { "type": "string" } },
+                  "project": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "entry": { "$ref": "#/components/schemas/Entry" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteEntry",
+        "summary": "Delete a brain entry",
+        "parameters": [
+          { "name": "id", "in": "query", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Deleted successfully" }
+        }
+      }
+    },
+    "/api/brain/search": {
+      "post": {
+        "operationId": "searchBrain",
+        "summary": "Search the brain using keyword matching. Always search the brain first before starting work to check for relevant context.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                  "query": { "type": "string", "description": "What to search for" },
+                  "project": { "type": "string", "description": "Filter by project" },
+                  "type": { "type": "string", "description": "Filter by entry type" },
+                  "limit": { "type": "integer", "default": 10 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": { "type": "array", "items": { "$ref": "#/components/schemas/Entry" } },
+                    "count": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Entry": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "content": { "type": "string" },
+          "type": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "project": { "type": "string" },
+          "source": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      }
+    }
+  },
+  "security": [{ "apiKey": [] }]
+}
